@@ -1,0 +1,63 @@
+name: Security (secrets, deps, container)
+
+on:
+  pull_request:
+    branches: [ main ]
+  push:
+    branches: [ main ]
+  schedule:
+    - cron: "0 3 * * 1"  # Semanal
+
+permissions:
+  contents: read
+  security-events: write
+
+jobs:
+  gitleaks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@2f4f4d3a9d3891c5e5b3c1c8d50d7e9d9f5a8b6a
+      - name: Gitleaks scan
+        uses: zricethezav/gitleaks-action@3a3e4a1a5b13c2ae3b1b2d7f835a7dc6b137a7f7  # pinned
+        with:
+          args: "--verbose --redact --no-git"
+
+  trivy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@2f4f4d3a9d3891c5e5b3c1c8d50d7e9d9f5a8b6a
+      - name: Build image (local) for scan
+        run: |
+          docker build -t tp2app:local .
+      - name: Scan image with Trivy
+        uses: aquasecurity/trivy-action@3c64da2d9513762c508d57f7bbf0dc74fa6f1f61  # pinned
+        with:
+          image-ref: tp2app:local
+          format: sarif
+          output: trivy-results.sarif
+      - name: Upload SARIF
+        uses: github/codeql-action/upload-sarif@e9da2b7626204ccb7377560e9ac823a5f21628cf  # pinned
+        with:
+          sarif_file: trivy-results.sarif
+
+  # CodeQL opcional: requiere habilitarlo en el repo
+  codeql:
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: read
+      security-events: write
+    strategy:
+      matrix:
+        language: [ "python" ]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@2f4f4d3a9d3891c5e5b3c1c8d50d7e9d9f5a8b6a
+      - name: Initialize CodeQL
+        uses: github/codeql-action/init@e9da2b7626204ccb7377560e9ac823a5f21628cf  # pinned
+        with:
+          languages: ${{ matrix.language }}
+      - name: Autobuild
+        uses: github/codeql-action/autobuild@e9da2b7626204ccb7377560e9ac823a5f21628cf  # pinned
+      - name: Perform CodeQL Analysis
+        uses: github/codeql-action/analyze@e9da2b7626204ccb7377560e9ac823a5f21628cf  # pinned

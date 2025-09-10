@@ -1,0 +1,6 @@
+title = "gitleaks config"
+[allowlist]
+description = "Allowed false positives"
+regexes = [
+  '''(?i)example|dummy|placeholder|sample''',
+]

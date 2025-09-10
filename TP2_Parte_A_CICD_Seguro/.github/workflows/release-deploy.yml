@@ -1,0 +1,40 @@
+name: Release & Deploy (staging/prod)
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: "Destino (staging | production)"
+        required: true
+        default: "staging"
+
+permissions:
+  contents: read
+  id-token: write  # necesario si se usa OIDC con cloud
+  packages: write
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.environment }}
+    steps:
+      - uses: actions/checkout@2f4f4d3a9d3891c5e5b3c1c8d50d7e9d9f5a8b6a
+      - name: Build image
+        uses: docker/build-push-action@0e6f2d68b3f2b9c402189a3b15bba5e12b6a3729
+        with:
+          context: .
+          push: false
+      # Ejemplo: login en registro si se quiere publicar
+      # - name: Login to DockerHub
+      #   uses: docker/login-action@5f3581d71b7a5ef8a0cb19e7f1f5e69c90b5f04f  # pinned
+      #   with:
+      #     username: ${{ secrets.DOCKERHUB_USERNAME }}
+      #     password: ${{ secrets.DOCKERHUB_TOKEN }}
+      # - name: Push image
+      #   uses: docker/build-push-action@0e6f2d68b3f2b9c402189a3b15bba5e12b6a3729
+      #   with:
+      #     context: .
+      #     push: true
+      #     tags: ${{ github.repository }}:${{ inputs.environment }}
+      - name: Placeholder deploy
+        run: echo "Deploy simulado a ${{ inputs.environment }} (reemplazar con pasos reales)."
